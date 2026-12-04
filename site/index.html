@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KubeRush — Kubernetes telemetry, shipped fast</title>
+  <meta name="description" content="KubeRush is a Go-based, high-performance Kubernetes telemetry utility that discovers workloads across all namespaces and ships logs, metrics, and traces to your observability stack.">
+  <meta property="og:title" content="KubeRush">
+  <meta property="og:description" content="Rush telemetry out of Kubernetes—fast, unified, boring to operate.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-soft: #111833;
+      --bg-card: #121a36;
+      --bg-card-2: #0f1630;
+      --ink: #eaf0ff;
+      --muted: #a7b3d1;
+      --line: #22305c;
+      --accent: #5ee1a4;
+      --accent-2: #6aa7ff;
+      --accent-warm: #ffbf69;
+      --danger: #ff7a90;
+      --radius: 14px;
+      --max: 1160px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .container { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+    /* nav */
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: saturate(140%) blur(14px);
+      background: rgba(11, 16, 32, 0.78);
+      border-bottom: 1px solid rgba(94, 225, 164, 0.08);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 24px; max-width: var(--max); margin: 0 auto; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); font-weight: 800; font-size: 1.25rem; letter-spacing: -0.01em; }
+    .brand:hover { text-decoration: none; }
+    .logo {
+      width: 36px; height: 36px; flex: 0 0 36px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, #1a7a5a 0%, #2fbf88 100%);
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(94, 225, 164, 0.25);
+    }
+    .logo svg { width: 22px; height: 22px; display: block; }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.92rem; font-weight: 500; }
+    .nav-links a { color: var(--muted); text-decoration: none; transition: color .15s; }
+    .nav-links a:hover { color: var(--ink); }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 0.92rem;
+      text-decoration: none; transition: transform .12s, box-shadow .2s, background .2s;
+      border: 1px solid transparent; cursor: pointer;
+    }
+    .btn:hover { transform: translateY(-1px); text-decoration: none; }
+    .btn-primary {
+      background: var(--accent); color: #062316;
+      box-shadow: 0 8px 24px rgba(94, 225, 164, 0.22);
+    }
+    .btn-primary:hover { background: #7aebba; }
+    .btn-ghost {
+      background: transparent; color: var(--ink); border-color: #2f3f70;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.05); border-color: #4a5f99; }
+    .btn svg { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
+
+    /* hero */
+    .hero {
+      position: relative;
+      padding: 88px 0 56px;
+      background:
+        radial-gradient(ellipse 900px 500px at 15% -10%, rgba(94, 225, 164, 0.22), transparent 70%),
+        radial-gradient(ellipse 700px 420px at 85% 10%, rgba(106, 167, 255, 0.18), transparent 70%),
+        linear-gradient(180deg, #0d1530 0%, var(--bg) 100%);
+      border-bottom: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 40px; align-items: end; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 0.82rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 20px;
+    }
+    .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(94,225,164,0.15); }
+    h1 {
+      font-size: clamp(2.2rem, 5.2vw, 3.8rem);
+      line-height: 1.08; margin: 0 0 20px; font-weight: 800; letter-spacing: -0.03em;
+    }
+    h1 .hl { color: var(--accent); }
+    .lead {
+      font-size: 1.15rem; color: #c5d1ea; max-width: 640px; margin: 0 0 30px; line-height: 1.75;
+    }
+    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 28px; }
+    .meta-pills { display: flex; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+      background: rgba(255,255,255,0.05); border: 1px solid #2a3a66; color: #cdd8ef;
+    }
+    .pill .p-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-2); }
+    .pill .p-dot.green { background: var(--accent); }
+    .pill .p-dot.warm { background: var(--accent-warm); }
+
+    /* hero code card */
+    .hero-card {
+      background: #0a1126;
+      border: 1px solid #26345f;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+      overflow: hidden;
+      transform: translateY(10px);
+    }
+    .code-chrome {
+      display: flex; align-items: center; gap: 8px;
+      padding: 12px 16px; background: #0f1833; border-bottom: 1px solid #22305c;
+    }
+    .code-chrome .d { width: 10px; height: 10px; border-radius: 50%; background: #34456f; }
+    .code-chrome .d.r { background: #ff6b7a; }
+    .code-chrome .d.y { background: #ffbf69; }
+    .code-chrome .d.g { background: #5ee1a4; }
+    .code-chrome .label { margin-left: auto; font-size: 0.75rem; color: #7f8fb5; font-family: 'JetBrains Mono', monospace; }
+    .hero-card pre {
+      margin: 0; padding: 22px 22px 24px; overflow-x: auto;
+      font-size: 0.84rem; line-height: 1.75; color: #d7e3fb;
+    }
+    .tok-cmd { color: #7dd3fc; }
+    .tok-flag { color: #c4b5fd; }
+    .tok-arg { color: #86efac; }
+    .tok-comment { color: #6f7fa5; font-style: italic; }
+    .tok-dim { color: #8a96b8; }
+
+    /* sections */
+    section { padding: 72px 0; }
+    .section-soft { background: var(--bg-soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .section-label {
+      font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 12px; display: block;
+    }
+    h2 {
+      font-size: clamp(1.7rem, 3.5vw, 2.5rem);
+      line-height: 1.2; margin: 0 0 16px; font-weight: 800; letter-spacing: -0.02em;
+    }
+    .section-lead { color: var(--muted); font-size: 1.05rem; max-width: 700px; margin: 0 0 36px; line-height: 1.75; }
+
+    /* feature grid */
+    .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 26px 24px;
+      transition: transform .15s, border-color .2s;
+    }
+    .card:hover { transform: translateY(-2px); border-color: #35508f; }
+    .icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: grid; place-items: center; margin-bottom: 16px;
+      font-size: 1.25rem;
+    }
+    .icon.green { background: rgba(94,225,164,0.14); color: var(--accent); }
+    .icon.blue { background: rgba(106,167,255,0.14); color: var(--accent-2); }
+    .icon.warm { background: rgba(255,191,105,0.14); color: var(--accent-warm); }
+    .icon.pink { background: rgba(255,122,144,0.14); color: var(--danger); }
+    .card h3 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.92rem; line-height: 1.7; }
+
+    /* signal strip */
+    .signal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 10px; }
+    .signal {
+      padding: 28px 26px; border-radius: var(--radius); border: 1px solid var(--line);
+      background: linear-gradient(180deg, #141d3d 0%, #101736 100%);
+    }
+    .signal .tag {
+      display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; padding: 5px 10px; border-radius: 6px; margin-bottom: 14px;
+    }
+    .tag.green { background: rgba(94,225,164,0.14); color: var(--accent); }
+    .tag.blue { background: rgba(106,167,255,0.14); color: var(--accent-2); }
+    .tag.warm { background: rgba(255,191,105,0.14); color: var(--accent-warm); }
+    .signal h3 { margin: 0 0 8px; font-size: 1.2rem; font-weight: 750; }
+    .signal p { margin: 0; color: var(--muted); font-size: 0.92rem; line-height: 1.7; }
+    .signal ul { margin: 14px 0 0; padding-left: 18px; color: #c3cde3; font-size: 0.88rem; }
+    .signal li { margin: 6px 0; }
+    .signal li::marker { color: #5a6d96; }
+    /* exporters */
+    .exporter-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .exp-group {
+      background: var(--bg-card-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px;
+    }
+    .exp-group h3 { margin: 0 0 6px; font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .exp-group .desc { margin: 0 0 16px; color: var(--muted); font-size: 0.86rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      display: inline-block; padding: 6px 12px; border-radius: 8px;
+      background: #182347; border: 1px solid #2a3a66; color: #d7e2f7;
+      font-size: 0.78rem; font-weight: 500;
+    }
+
+    /* how it works */
+    .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; counter-reset: step; }
+    .step { position: relative; padding: 22px 10px 0 0; }
+    .step-num {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: grid; place-items: center; font-weight: 800; font-size: 0.85rem;
+      background: rgba(94,225,164,0.14); color: var(--accent); margin-bottom: 14px;
+      border: 1px solid rgba(94,225,164,0.28);
+    }
+    .step h3 { margin: 0 0 6px; font-size: 0.98rem; font-weight: 700; }
+    .step p { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.7; }
+
+    /* code blocks */
+    .code-block {
+      background: #0a1126; border: 1px solid #26345f; border-radius: 14px; overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .code-block pre {
+      margin: 0; padding: 22px; overflow-x: auto; font-size: 0.84rem; line-height: 1.75; color: #d7e3fb;
+    }
+    .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    .mini-note { color: var(--muted); font-size: 0.9rem; margin: 0 0 18px; line-height: 1.7; }
+    .inline-code {
+      background: #182447; padding: 2px 7px; border-radius: 6px; font-size: 0.85em; color: #dce8ff;
+      border: 1px solid #2a3a66;
+    }
+
+    /* config table / list */
+    .check-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+    .check-list li { display: flex; gap: 12px; color: #cfd8ec; font-size: 0.93rem; line-height: 1.65; }
+    .check {
+      width: 20px; height: 20px; flex: 0 0 20px; border-radius: 6px;
+      background: rgba(94,225,164,0.14); color: var(--accent);
+      display: grid; place-items: center; margin-top: 2px;
+    }
+    .check svg { width: 12px; height: 12px; }
+
+    /* cta */
+    .cta {
+      padding: 56px 0 72px;
+    }
+    .cta-box {
+      background: linear-gradient(135deg, #132a44 0%, #162040 40%, #1a2a3a 100%);
+      border: 1px solid #2e4a72;
+      border-radius: 20px;
+      padding: 44px 40px;
+      display: flex; align-items: center; justify-content: space-between; gap: 28px; flex-wrap: wrap;
+      box-shadow: 0 16px 50px rgba(0,0,0,0.25);
+    }
+    .cta-box h2 { margin-bottom: 10px; font-size: 2rem; }
+    .cta-box p { margin: 0; color: #c5d1ea; max-width: 620px; font-size: 1.02rem; }
+    .cta-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+    /* footer */
+    footer {
+      padding: 34px 0 48px; color: #8e9ab8; font-size: 0.86rem;
+      border-top: 1px solid var(--line);
+    }
+    .footer-inner { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+    .footer-brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; margin-bottom: 8px; }
+    .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .footer-links a { color: #aab7d6; }
+    .footer-links a:hover { color: var(--ink); }
+    .muted { color: #8e9ab8; }
+
+    @media (max-width: 1020px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .hero-card { transform: none; max-width: 760px; }
+      .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .nav-links .hide-mobile { display: none; }
+      .hero { padding: 60px 0 44px; }
+      .features, .signal-grid, .exporter-groups, .two-col, .steps { grid-template-columns: 1fr; }
+      .cta-box { padding: 30px 24px; }
+      section { padding: 56px 0; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="KubeRush home">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 13.5L10 6l1.2 5.2H20L13.2 19 12 13.5H4z" fill="#ecfff7" fill-opacity="0.95"/>
+          </svg>
+        </span>
+        <span>KubeRush</span>
+      </a>
+      <div class="nav-links">
+        <a class="hide-mobile" href="#features">Features</a>
+        <a class="hide-mobile" href="#exporters">Exporters</a>
+        <a class="hide-mobile" href="#quickstart">Quickstart</a>
+        <a class="btn btn-ghost" href="https://github.com/rahulkj/kuberush" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38l-.01-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.18-.89-1.18-.73-.5.06-.49.06-.49.8.06 1.23 .83 1.23 .83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          GitHub
+        </a>
+      </div>
+    </div>
+  </nav>
+  <main id="top">
+    <header class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="dot"></span>Open-source Kubernetes telemetry</div>
+          <h1>Rush telemetry out of Kubernetes.<br><span class="hl">Fast. Unified. Boring to operate.</span></h1>
+          <p class="lead">
+            KubeRush is a Go-based, high-performance collector that discovers workloads across all namespaces and ships
+            <strong>logs</strong>, <strong>metrics</strong>, and <strong>traces</strong> to the observability platforms you already use.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#quickstart">Get started</a>
+            <a class="btn btn-ghost" href="https://github.com/rahulkj/kuberush" target="_blank" rel="noopener">View on GitHub</a>
+          </div>
+          <div class="meta-pills">
+            <span class="pill"><span class="p-dot green"></span>Single static Go binary</span>
+            <span class="pill"><span class="p-dot"></span>Cluster-wide discovery</span>
+            <span class="pill"><span class="p-dot warm"></span>Apache-2.0</span>
+          </div>
+        </div>
+        <div class="hero-card" aria-label="Quickstart example">
+          <div class="code-chrome">
+            <span class="d r"></span><span class="d y"></span><span class="d g"></span>
+            <span class="label">quickstart</span>
+          </div>
+<pre><span class="tok-comment"># build</span>
+<span class="tok-cmd">go</span> build -o bin/kuberush ./cmd/kuberush
+
+<span class="tok-comment"># run with a config</span>
+<span class="tok-cmd">./bin/kuberush</span> <span class="tok-flag">--config</span> <span class="tok-arg">./config.yaml</span>
+
+<span class="tok-comment"># or point exporters straight from the CLI</span>
+<span class="tok-cmd">./bin/kuberush</span> <span class="tok-flag">--config</span> <span class="tok-arg">./config.yaml</span> \
+  <span class="tok-flag">--exporter.otlp-logs</span> \
+  <span class="tok-flag">--exporter.otlp-logs.endpoint</span> <span class="tok-arg">http://localhost:4318</span></pre>
+        </div>
+      </div>
+    </header>
+
+    <section id="signals">
+      <div class="container">
+        <span class="section-label">Three signals, one pipeline</span>
+        <h2>Everything your cluster emits, in one place.</h2>
+        <p class="section-lead">KubeRush watches the Kubernetes API, enriches telemetry with pod and node metadata, and pushes it through a buffered, retry-aware export pipeline.</p>
+        <div class="signal-grid">
+          <div class="signal">
+            <span class="tag green">Logs</span>
+            <h3>Stream container logs</h3>
+            <p>Follow pod logs across namespaces with automatic Kubernetes metadata enrichment.</p>
+            <ul>
+              <li>Kubernetes API log streaming</li>
+              <li>Node log-tail mode (DaemonSet)</li>
+              <li>Namespace &amp; label filtering</li>
+            </ul>
+          </div>
+          <div class="signal">
+            <span class="tag blue">Metrics</span>
+            <h3>Scrape &amp; export metrics</h3>
+            <p>Annotation-driven Prometheus scraping with OTLP metrics conversion and export.</p>
+            <ul>
+              <li>Annotation-based Prometheus scrape</li>
+              <li>Regex allow/drop for metrics &amp; labels</li>
+              <li>Prometheus Remote Write &amp; OTLP</li>
+            </ul>
+          </div>
+          <div class="signal">
+            <span class="tag warm">Traces</span>
+            <h3>Receive &amp; forward traces</h3>
+            <p>An OTLP/HTTP receiver that enriches spans with Kubernetes context before forwarding.</p>
+            <ul>
+              <li>OTLP/HTTP trace ingestion</li>
+              <li>Pod/node/label enrichment via informers</li>
+              <li>OTLP trace export pipeline</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="features" class="section-soft">
+      <div class="container">
+        <span class="section-label">Built for real clusters</span>
+        <h2>High throughput. Low drama.</h2>
+        <p class="section-lead">Designed as a single binary you can actually operate: bounded queues, clear config, and the observability you need to trust your collector.</p>
+        <div class="features">
+          <div class="card">
+            <div class="icon green" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="M16.2 16.2 21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Cluster-wide discovery</h3>
+            <p>Watches pods across all namespaces using Kubernetes informers, with include/exclude namespace filters and label selectors.</p>
+          </div>
+          <div class="card">
+            <div class="icon blue" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Unified enrichment</h3>
+            <p>Attaches namespace, pod, container, node, labels, and owner context to every signal so downstream queries just work.</p>
+          </div>
+          <div class="card">
+            <div class="icon warm" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M13 3 4 14h7l-1 7 9-11h-7l1-7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            </div>
+            <h3>Buffered &amp; reliable</h3>
+            <p>Batching, compression, retries with backoff, configurable drop policies, and optional disk spool/DLQ for failed batches.</p>
+          </div>
+          <div class="card">
+            <div class="icon blue" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3v4m0 10v4M3 12h4m10 0h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="1.8"/></svg>
+            </div>
+            <h3>Pluggable exporters</h3>
+            <p>Ship to OTLP, Loki, Splunk, Elasticsearch, Prometheus Remote Write, Datadog, CloudWatch, GCP, Azure, New Relic, and more.</p>
+          </div>
+          <div class="card">
+            <div class="icon green" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 14.5 9 9.5l4 4L20 6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 19h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Observable by default</h3>
+            <p>A health endpoint and Prometheus-format self-metrics (<span class="inline-code">/metrics</span>) expose queue depth, throughput, and export health.</p>
+          </div>
+          <div class="card">
+            <div class="icon pink" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4.5" width="17" height="15" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </div>
+            <h3>Simple to deploy</h3>
+            <p>One static binary with Helm and Kustomize manifests, RBAC examples, and CLI/config feature flags for logs, metrics, and traces.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="exporters">
+      <div class="container">
+        <span class="section-label">Bring your own backend</span>
+        <h2>Export to the platforms you rely on.</h2>
+        <p class="section-lead">A pluggable exporter pipeline with batching, compression, and per-destination config. Start with OTLP or plug directly into your vendor of choice.</p>
+        <div class="exporter-groups">
+          <div class="exp-group">
+            <h3><span style="color:var(--accent)">&#9670;</span> Open standards</h3>
+            <p class="desc">Interop-first paths that work with modern collectors and observability stacks.</p>
+            <div class="chips">
+              <span class="chip">OTLP / HTTP (logs)</span>
+              <span class="chip">OTLP / HTTP (metrics)</span>
+              <span class="chip">OTLP / HTTP (traces)</span>
+              <span class="chip">Prometheus Remote Write</span>
+            </div>
+          </div>
+          <div class="exp-group">
+            <h3><span style="color:var(--accent-2)">&#9670;</span> Logs</h3>
+            <p class="desc">Ship container logs to popular log backends and search platforms.</p>
+            <div class="chips">
+              <span class="chip">Grafana Loki</span>
+              <span class="chip">Splunk HEC</span>
+              <span class="chip">Elasticsearch</span>
+              <span class="chip">Datadog Logs</span>
+              <span class="chip">AWS CloudWatch Logs</span>
+              <span class="chip">GCP Cloud Logging</span>
+              <span class="chip">Azure Monitor Logs</span>
+            </div>
+          </div>
+          <div class="exp-group">
+            <h3><span style="color:var(--accent-warm)">&#9670;</span> Metrics &amp; traces</h3>
+            <p class="desc">Scrape Prometheus endpoints and forward OTLP traces with Kubernetes context.</p>
+            <div class="chips">
+              <span class="chip">Prometheus-compatible (Remote Write)</span>
+              <span class="chip">OTLP metrics</span>
+              <span class="chip">OTLP traces</span>
+              <span class="chip">New Relic (OTLP)</span>
+            </div>
+          </div>
+          <div class="exp-group">
+            <h3><span style="color:#c4b5fd">&#9670;</span> Pipeline controls</h3>
+            <p class="desc">Operational knobs that keep delivery predictable under load.</p>
+            <div class="chips">
+              <span class="chip">Batching</span>
+              <span class="chip">Compression (gzip)</span>
+              <span class="chip">Retries + backoff</span>
+              <span class="chip">Drop policies</span>
+              <span class="chip">Disk spool / WAL</span>
+              <span class="chip">Dead-letter queue</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-soft">
+      <div class="container">
+        <span class="section-label">How it works</span>
+        <h2>Discover. Collect. Enrich. Ship.</h2>
+        <p class="section-lead">A straightforward pipeline built on Kubernetes informers and bounded worker queues.</p>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <h3>Discover</h3>
+            <p>Informers watch pods and nodes across the cluster, respecting namespace and label filters.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <h3>Collect</h3>
+            <p>Log streams, Prometheus scrapes, and an OTLP trace receiver pull telemetry from your workloads.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <h3>Enrich &amp; batch</h3>
+            <p>Records are normalized with Kubernetes metadata, queued, and batched with backpressure controls.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">4</div>
+            <h3>Export</h3>
+            <p>Workers deliver to your configured sinks with retries, compression, and optional disk-backed buffering.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="quickstart">
+      <div class="container">
+        <span class="section-label">Quickstart</span>
+        <h2>Up and running in minutes.</h2>
+        <p class="section-lead">Run it locally with a kubeconfig, or deploy it to your cluster with Helm or Kustomize.</p>
+        <div class="two-col">
+          <div>
+            <h3 style="margin:0 0 10px; font-size:1.05rem;">Build &amp; run</h3>
+            <p class="mini-note">KubeRush is a single static binary. Point it at a cluster and a config file.</p>
+            <div class="code-block">
+              <div class="code-chrome">
+                <span class="d r"></span><span class="d y"></span><span class="d g"></span>
+                <span class="label">shell</span>
+              </div>
+<pre><span class="tok-comment"># build from source</span>
+<span class="tok-cmd">go</span> build -o bin/kuberush ./cmd/kuberush
+
+<span class="tok-comment"># run</span>
+<span class="tok-cmd">./bin/kuberush</span> <span class="tok-flag">--config</span> <span class="tok-arg">./config.yaml</span></pre>
+            </div>
+
+            <h3 style="margin:28px 0 10px; font-size:1.05rem;">Deploy to Kubernetes</h3>
+            <p class="mini-note">Ship with the included manifests, Kustomize base, or Helm chart.</p>
+            <div class="code-block">
+              <div class="code-chrome">
+                <span class="d r"></span><span class="d y"></span><span class="d g"></span>
+                <span class="label">shell</span>
+              </div>
+<pre><span class="tok-comment"># plain manifests</span>
+<span class="tok-cmd">kubectl</span> apply -f deploy/kubernetes.yaml
+
+<span class="tok-comment"># kustomize</span>
+<span class="tok-cmd">kubectl</span> apply -k deploy/kustomize/base
+
+<span class="tok-comment"># helm</span>
+<span class="tok-cmd">helm</span> upgrade --install kuberush deploy/helm/kuberush \
+  <span class="tok-flag">--set</span> image.repository=&lt;repo&gt;/kuberush \
+  <span class="tok-flag">--set</span> image.tag=&lt;tag&gt;</pre>
+            </div>
+          </div>
+          <div>
+            <h3 style="margin:0 0 10px; font-size:1.05rem;">Minimal config</h3>
+            <p class="mini-note">Enable the signals and exporters you need. Everything is configurable by file or CLI flags.</p>
+            <div class="code-block">
+              <div class="code-chrome">
+                <span class="d r"></span><span class="d y"></span><span class="d g"></span>
+                <span class="label">config.yaml</span>
+              </div>
+<pre><span class="tok-flag">exporters:</span>
+  <span class="tok-flag">stdout:</span> <span class="tok-arg">true</span>
+  <span class="tok-flag">otlp_logs:</span>
+    <span class="tok-flag">enabled:</span> <span class="tok-arg">true</span>
+    <span class="tok-flag">endpoint:</span> <span class="tok-arg">"http://otel-collector:4318"</span>
+    <span class="tok-flag">compression:</span> <span class="tok-arg">"gzip"</span>
+  <span class="tok-flag">prometheus_remote_write:</span>
+    <span class="tok-flag">enabled:</span> <span class="tok-arg">true</span>
+    <span class="tok-flag">endpoint:</span> <span class="tok-arg">"http://prometheus:9090/api/v1/write"</span>
+
+<span class="tok-flag">kubernetes:</span>
+  <span class="tok-flag">namespaces:</span>
+    <span class="tok-flag">exclude:</span> [<span class="tok-arg">"kube-system"</span>]
+
+<span class="tok-flag">features:</span>
+  <span class="tok-flag">logs:</span> <span class="tok-arg">true</span>
+  <span class="tok-flag">metrics_scrape:</span> <span class="tok-arg">true</span>
+  <span class="tok-flag">traces_ingest:</span> <span class="tok-arg">true</span>
+
+<span class="tok-flag">log_pipeline:</span>
+  <span class="tok-flag">batch_size:</span> <span class="tok-arg">200</span>
+  <span class="tok-flag">flush_interval_ms:</span> <span class="tok-arg">2000</span>
+  <span class="tok-flag">max_retries:</span> <span class="tok-arg">3</span></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-soft">
+      <div class="container">
+        <span class="section-label">Operationally sensible</span>
+        <h2>Controls you actually need.</h2>
+        <p class="section-lead">KubeRush favors predictable behavior over magic. Tune it to your cluster and your SLOs.</p>
+        <div class="two-col">
+          <ul class="check-list">
+            <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.6 8.8 10 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><strong>Namespace &amp; label filtering</strong> to scope collection to the workloads that matter.</span></li>
+            <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.6 8.8 10 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><strong>Sharding (hashmod)</strong> to spread work across replicas when clusters grow.</span></li>
+            <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.6 8.8 10 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><strong>Backpressure controls</strong> with bounded queues and configurable drop policies.</span></li>
+            <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.6 8.8 10 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><strong>Disk spool &amp; DLQ</strong> to buffer through outages and inspect failed batches.</span></li>
+            <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.6 8.8 10 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><strong>Health &amp; self-metrics</strong> endpoints for liveness checks and Prometheus scraping.</span></li>
+            <li><span class="check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2 6.2 4.6 8.8 10 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><strong>Per-signal feature flags</strong> so you can run logs-only, metrics-only, or the full pipeline.</span></li>
+          </ul>
+          <div class="code-block">
+            <div class="code-chrome">
+              <span class="d r"></span><span class="d y"></span><span class="d g"></span>
+              <span class="label">operational knobs</span>
+            </div>
+<pre><span class="tok-flag">log_pipeline:</span>
+  <span class="tok-flag">batch_size:</span> <span class="tok-arg">200</span>
+  <span class="tok-flag">flush_interval_ms:</span> <span class="tok-arg">2000</span>
+  <span class="tok-flag">queue_size:</span> <span class="tok-arg">10000</span>
+  <span class="tok-flag">max_retries:</span> <span class="tok-arg">3</span>
+  <span class="tok-flag">retry_backoff_ms:</span> <span class="tok-arg">500</span>
+  <span class="tok-flag">drop_policy:</span> <span class="tok-arg">"drop_newest"</span> <span class="tok-comment"># or drop_oldest</span>
+  <span class="tok-flag">spool_dir:</span> <span class="tok-arg">"/var/lib/kuberush/spool"</span>
+  <span class="tok-flag">dlq_dir:</span> <span class="tok-arg">"/var/lib/kuberush/dlq"</span>
+
+<span class="tok-flag">sharding:</span>
+  <span class="tok-flag">enabled:</span> <span class="tok-arg">true</span>
+  <span class="tok-flag">strategy:</span> <span class="tok-arg">"hashmod"</span>
+  <span class="tok-flag">replicas:</span> <span class="tok-arg">3</span></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="cta">
+      <div class="container">
+        <div class="cta-box">
+          <div>
+            <span class="section-label">Open source</span>
+            <h2>Give your cluster a faster way out.</h2>
+            <p>KubeRush is open source under Apache-2.0. Grab the code, wire it to your stack, and start shipping telemetry.</p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href="https://github.com/rahulkj/kuberush" target="_blank" rel="noopener">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38l-.01-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.18-.89-1.18-.73-.5.06-.49.06-.49.8.06 1.23 .83 1.23 .83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+              View on GitHub
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/rahulkj/kuberush/blob/main/docs/INSTALL_AND_EXAMPLES.md" target="_blank" rel="noopener">Read the docs</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <div class="footer-brand">
+          <span class="logo" aria-hidden="true" style="width:28px;height:28px;border-radius:8px;">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:16px;height:16px;">
+              <path d="M4 13.5L10 6l1.2 5.2H20L13.2 19 12 13.5H4z" fill="#ecfff7" fill-opacity="0.95"/>
+            </svg>
+          </span>
+          <span>KubeRush</span>
+        </div>
+        <div class="muted">Rush telemetry out of Kubernetes&mdash;fast, unified, boring to operate.</div>
+        <div class="muted" style="margin-top:8px;">&copy; 2026 KubeRush contributors &middot; Apache-2.0 License</div>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/rahulkj/kuberush" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/rahulkj/kuberush/blob/main/README.md" target="_blank" rel="noopener">README</a>
+        <a href="https://github.com/rahulkj/kuberush/blob/main/docs/INSTALL_AND_EXAMPLES.md" target="_blank" rel="noopener">Install &amp; examples</a>
+        <a href="https://github.com/rahulkj/kuberush/issues" target="_blank" rel="noopener">Issues</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

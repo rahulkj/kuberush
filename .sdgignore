@@ -5,3 +5,6 @@
 # Kubernetes ServiceAccount manifests (not secrets)
 deploy/helm/kuberush/templates/serviceaccount.yaml
 deploy/kustomize/base/serviceaccount.yaml
+
+# Static product site contains minified SVG paths that trigger false-positive IP pattern matches
+site/index.html
